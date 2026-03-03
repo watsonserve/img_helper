@@ -1,0 +1,19 @@
+[package]
+name = "img_helper"
+version = "0.1.0"
+edition = "2024"
+
+[profile.release]
+opt-level = "s"  # 优先减小体积
+lto = true       # 开启链接时优化（LTO），进一步消除死代码
+codegen-units = 1 # 减少代码生成单元，提升 LTO 效果（编译速度会变慢）
+panic = "abort"  # 禁用 panic 回溯，触发 panic 时直接终止程序（大幅减小体积）
+strip = "debuginfo" # 自动去除调试信息（Rust 1.59+ 支持）
+
+[dependencies]
+image = "0.25.9"
+libheif-rs = "2.5.2"
+mozjpeg = "0.10.13"
+rawler = "0.7.1"
+webp = "0.3.1"
+zip = { version = "6.0.0", default-features = false, features = ["deflate"] }
