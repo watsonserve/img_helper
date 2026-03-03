@@ -100,7 +100,6 @@ pub fn im_read_jpg(src: &str) -> Result<DynamicImage, Box<dyn Error>> {
 	let width = img.width();
     let height = img.height();
 	let pixels: Vec<u8>= img.read_scanlines()?;
-	mozjpeg::ALL_MARKERS
 
 	let img_buffer: ImageBuffer<Rgb<u8>, Vec<u8>> = ImageBuffer::from_raw(
         width as u32, height as u32, pixels
