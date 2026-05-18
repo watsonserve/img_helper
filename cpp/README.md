@@ -1,1 +1,3 @@
-This lib can read cr2 hinc and livp image to openCV object Mat
+This lib can read:
+- exif meta data
+- png jpeg raw webp heif livp

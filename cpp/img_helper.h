@@ -1,76 +1,11 @@
 #ifndef _IMG_DECODER_HPP_
 #define _IMG_DECODER_HPP_
 
-#include <iostream>
-#include <string>
-#include <vector>
-#include <exiv2/exiv2.hpp>
-#include <libraw/libraw.h>
+#include "stdafx.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <setjmp.h>
-#include <sys/mman.h>
-#include <sys/fcntl.h>
-#include <sys/stat.h>
-#include <libheif/heif.h>
-#include <jpeglib.h>
-#include <webp/encode.h>
-#include <png.h>
-
-enum img_typ_t
-{
-    UNKNOW = 0,
-    JPEG = 1,
-    PNG,
-    TIFF,
-    GIF,
-    HEIC,
-    WEBP,
-    RAW
-};
-
-struct area_t
-{
-    uint16_t width;
-    uint16_t height;
-    uint8_t *buf;
-};
-
-struct mem_stream_t
-{
-    off_t off;
-    size_t siz;
-    uint8_t *buf;
-};
-
-struct jpg_error_mgr {
-    struct jpeg_error_mgr pub;
-    jmp_buf setjmp_buffer;
-};
-
-int64_t dmsToSec(const Exiv2::Exifdatum &r, const std::string &direction);
-
-enum img_typ_t img_type(const std::string &mime);
-
-void my_error_exit(j_common_ptr cinfo);
-
-void memcpy_reverse(uint8_t *dst, uint8_t *src, size_t cnt, size_t unit);
-
-void memcpy_col(area_t *dst, uint8_t *src, size_t col, size_t unit);
-
-void memcpy_col_reverse(area_t *dst, uint8_t *src, size_t col, size_t unit);
-
-size_t mem_stream_read(struct mem_stream_t *m_stream, uint8_t *dst_buf, size_t len);
-
-void png_mem_read_fn(png_structp png_ptr, png_bytep out_data, png_size_t length);
-
-// public:
 
 struct meta_t
 {
@@ -118,6 +53,8 @@ int decode_jpg(rgb_img_t &img, struct file_t &mfp);
 int decode_png_from_memory(struct rgb_img_t &img, struct file_t &mfp);
 
 int encode_webp(const char *dst, rgb_img_t &img, bool lossless, float quality);
+
+int decode(struct rgb_img_t &img, struct meta_t &meta, const char *src_file);
 
 #ifdef __cplusplus
 }

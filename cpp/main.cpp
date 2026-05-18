@@ -1,40 +1,4 @@
-#include "img_decoder.hpp"
-
-int decode(struct rgb_img_t &img, struct meta_t &meta, const char *src_file)
-{
-    struct file_t mfp;
-    int err;
-    uint16_t width, height;
-
-    // 1. 打开 RAW 文件
-    err = map_file(mfp, src_file);
-    if (err) return err;
-
-    get_meta(meta, mfp);
-    img.orientation = meta.orientation;
-
-    switch (meta.typ)
-    {
-    case RAW:
-        err = decode_raw(img, mfp);
-        break;
-    case HEIC:
-        err = decode_heic(img, mfp);
-        break;
-    case JPEG:
-        err = decode_jpg(img, mfp);
-        break;
-    case PNG:
-        err = decode_png_from_memory(img, mfp);
-        break;
-    default:
-        err = -1;
-        break;
-    }
-
-    unmap_file(mfp);
-    return err;
-}
+#include "img_helper.h"
 
 /*
 {
@@ -42,7 +6,6 @@ int decode(struct rgb_img_t &img, struct meta_t &meta, const char *src_file)
     o: { q: number; f: string; }[];
 }
 */
-
 std::string rational_to_str(Exiv2::Rational &r)
 {
     if (r.first < 0 || r.second < 0)

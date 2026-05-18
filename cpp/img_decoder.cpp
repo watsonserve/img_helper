@@ -1,4 +1,4 @@
-#include "img_decoder.hpp"
+#include "img_helper.h"
 
 int map_file(struct file_t &mfp, const char *src)
 {
@@ -545,4 +545,40 @@ int decode_png_from_memory(struct rgb_img_t &img, struct file_t &mfp)
     // 清理
     png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
     return 0;
+}
+
+int decode(struct rgb_img_t &img, struct meta_t &meta, const char *src_file)
+{
+    struct file_t mfp;
+    int err;
+    uint16_t width, height;
+
+    // 1. 打开 RAW 文件
+    err = map_file(mfp, src_file);
+    if (err) return err;
+
+    get_meta(meta, mfp);
+    img.orientation = meta.orientation;
+
+    switch (meta.typ)
+    {
+    case RAW:
+        err = decode_raw(img, mfp);
+        break;
+    case HEIC:
+        err = decode_heic(img, mfp);
+        break;
+    case JPEG:
+        err = decode_jpg(img, mfp);
+        break;
+    case PNG:
+        err = decode_png_from_memory(img, mfp);
+        break;
+    default:
+        err = -1;
+        break;
+    }
+
+    unmap_file(mfp);
+    return err;
 }
