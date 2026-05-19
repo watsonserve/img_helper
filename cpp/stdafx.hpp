@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <format>
 #include <exiv2/exiv2.hpp>
 #include <libraw/libraw.h>
 
