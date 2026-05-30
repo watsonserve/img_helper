@@ -38,7 +38,7 @@ ifeq (${PLAT}, arm64-osx)
 		${LIB_PATH}/libde265.a \
 		${LIB_PATH}/libINIReader.a \
 		${LIB_PATH}/libinih.a
-	SO_LDFLAGS=${LIBS} -shared -flto -Wl,-x -Wl,--dead_strip -L /usr/lib -liconv -lz
+	SO_LDFLAGS=${LIBS} -shared -flto -Wl,-x -Wl,-dead_strip -L /usr/lib -liconv -lz
 	LDFLAGS=-flto -Wl,-x -Wl,-dead_strip
 endif
 
