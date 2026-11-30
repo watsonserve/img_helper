@@ -22,7 +22,7 @@ int map_file(struct file_t &mfp, const char *src)
     }
     siz = sb.st_size;
     buf = (uint8_t *)mmap(nullptr, siz, PROT_READ, MAP_PRIVATE, fd, 0);
-    if (nullptr == buf)
+    if (MAP_FAILED == buf)
     {
         err = errno;
         goto clean_file;
@@ -196,11 +196,13 @@ int decode_heic(rgb_img_t &img, struct file_t &mfp)
     heif_image_handle* handle = nullptr;
     heif_image* heif_img = nullptr;
     heif_error err;
-    size_t len;
+    size_t len, row_bytes, stride_size, width_size, height_size;
     const uint8_t* data = nullptr;
     int err_no = 0, width, height, stride;
 
+    if (nullptr == mfp.buf || mfp.siz < 1) return -1;
     ctx = heif_context_alloc();
+    if (nullptr == ctx) return -1;
     err = heif_context_read_from_memory(ctx, mfp.buf, mfp.siz, nullptr);
     if (heif_error_Ok != err.code)
     {
@@ -223,15 +225,48 @@ int decode_heic(rgb_img_t &img, struct file_t &mfp)
         err_no = err.code;
         goto clean;
     }
+    if (nullptr == heif_img)
+    {
+        err_no = -1;
+        goto clean;
+    }
     width = heif_image_get_width(heif_img, heif_channel_interleaved);
     height = heif_image_get_height(heif_img, heif_channel_interleaved);
     data = heif_image_get_plane_readonly(heif_img, heif_channel_interleaved, &stride);
-    len = width * height * 3;
+    if (
+        nullptr == data
+        || width < 1
+        || height < 1
+        || width > 65535
+        || height > 65535
+        || stride < 0
+    )
+    {
+        err_no = -1;
+        goto clean;
+    }
+    width_size = static_cast<size_t>(width);
+    height_size = static_cast<size_t>(height);
+    stride_size = static_cast<size_t>(stride);
+    if (
+        width_size > static_cast<size_t>(-1) / 3
+        || (row_bytes = width_size * 3) > stride_size
+        || height_size > static_cast<size_t>(-1) / row_bytes
+        || (1 < height_size && stride_size > (static_cast<size_t>(-1) - row_bytes) / (height_size - 1))
+    )
+    {
+        err_no = -1;
+        goto clean;
+    }
+    len = row_bytes * height_size;
     img.channels = 3;
     img.buf.resize(len);
     img.width = width;
     img.height = height;
-    memcpy(img.buf.data(), data, len);
+    for (size_t y = 0; y < height_size; ++y)
+    {
+        memcpy(img.buf.data() + y * row_bytes, data + y * stride_size, row_bytes);
+    }
 clean:
     if (nullptr != heif_img) heif_image_release(heif_img);
     if (nullptr != handle) heif_image_handle_release(handle);
@@ -356,6 +391,28 @@ int decode_jpg(rgb_img_t &img, struct file_t &mfp)
 /**
  * quality: 0-80
  */
+static int write_all(int fd, const uint8_t *buf, size_t size)
+{
+    off_t offset = 0;
+
+    if (size < 1 || NULL == buf) return EINVAL;
+
+    while (0 < size)
+    {
+        ssize_t len = pwrite(fd, buf, size, offset);
+        if (0 > len)
+        {
+            if (EINTR == errno) continue;
+            return errno;
+        }
+        if (0 == len) return EIO;
+        buf += len;
+        size -= (size_t)len;
+        offset += len;
+    }
+    return 0;
+}
+
 int encode_webp(const char *dst, rgb_img_t &img, bool lossless, float quality)
 {
     WebPConfig config;
@@ -363,7 +420,7 @@ int encode_webp(const char *dst, rgb_img_t &img, bool lossless, float quality)
     WebPPicture pic;
     // 輸出緩衝區
     WebPMemoryWriter writer;
-    size_t writed_len = 0;
+    int write_result = EIO;
     int fd, ok = 0;
 
     if (!WebPConfigPreset(&config, WEBP_PRESET_DEFAULT, quality))
@@ -425,13 +482,13 @@ int encode_webp(const char *dst, rgb_img_t &img, bool lossless, float quality)
     if (-1 != fd)
     {
         printf("created file\n");
-        writed_len = write(fd, writer.mem, writer.size);
+        write_result = write_all(fd, writer.mem, writer.size);
         close(fd);
     }
 
 webp_encode_end:
     WebPMemoryWriterClear(&writer);
-    return 0 < writed_len ? 0 : -1;
+    return 0 == write_result ? 0 : -1;
 }
 
 size_t mem_stream_read(struct mem_stream_t *m_stream, uint8_t *dst_buf, size_t len)

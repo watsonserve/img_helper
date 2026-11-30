@@ -1,0 +1,18 @@
+{
+  "name": "img-helper",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "exiv2",
+    {
+      "name": "libheif",
+      "default-features": false,
+      "features": [
+        "libde265"
+      ]
+    },
+    "libjpeg-turbo",
+    "libpng",
+    "libraw",
+    "libwebp"
+  ]
+}
