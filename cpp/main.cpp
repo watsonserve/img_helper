@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
     int err, lossless = 0;
     float q;
 
-    if (argc < 4) return 1;
+    if (argc < 5) return 1;
 
     sscanf(argv[1], "%d", &lossless);
     sscanf(argv[2], "%f", &q);
